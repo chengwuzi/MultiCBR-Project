@@ -202,7 +202,7 @@ where $\lambda_{\mathrm{set}}\geq 0$ controls the contribution of SetLoss.
 
 \subsubsection{Preference Refinement and Graph Reconstruction}
 
-To reconstruct the U-B graph, we apply the current denoiser to each user's historical preference representation. Starting from $\mathbf p_{u,0}$, we repeatedly update the representation over timesteps $T,T-1,\ldots,1$:
+To reconstruct the U-B graph, we use the trained denoiser to iteratively refine each user's historical preference representation. We start from $\mathbf p_{u,0}$ and use the preference estimate at each step as the input to the next:
 \begin{equation}
 \begin{aligned}
 \mathbf r_{u,T}&=\mathbf p_{u,0},\\

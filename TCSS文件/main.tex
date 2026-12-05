@@ -17,22 +17,6 @@
 \thanks{Layout preview with fictional authors and biographies. Corresponding author: ***.}%
 \thanks{The authors are with Anhui University, Hefei, China (e-mail: author@example.org).}}
 
-% Alternative first-page layout for visual comparison only.
-\newcommand{\frontbio}[2]{%
-  \begin{minipage}[t]{\columnwidth}
-  \noindent\begin{minipage}[t]{1in}\vspace{0pt}%
-  {\setlength{\fboxsep}{0pt}\fbox{\parbox[c][\dimexpr1.25in-2\fboxrule\relax][c]{\dimexpr1in-2\fboxrule\relax}{\centering\footnotesize PLACE\\PHOTO\\HERE}}}%
-  \end{minipage}\hfill
-  \begin{minipage}[t]{\dimexpr\linewidth-1in-0.12in\relax}\vspace{0pt}%
-  \footnotesize\textbf{#1} #2\par
-  \end{minipage}%
-  \end{minipage}}
-\IEEEaftertitletext{%
-  \noindent\frontbio{***}{is a graduate student at Anhui University, Hefei, China. Her research focuses on graph-based recommendation and the evaluation of ranking models under sparse user feedback. She is interested in how item-level interactions can help a model learn which bundles a user prefers.}\hfill
-  \frontbio{***}{received the M.S. degree in software engineering from Northmere University in 2021. He is currently pursuing the Ph.D. degree at Anhui University, Hefei, China. His research interests include representation learning on graphs, implicit feedback, and the reproducibility of recommendation experiments.}\par\vspace{10pt}
-  \noindent\frontbio{***}{received the Ph.D. degree in computer science from Lakebridge University in 2016. He is an Associate Professor at Anhui University, Hefei, China. His research interests include information retrieval and machine learning. He studies how changes in user behavior affect the quality of ranked results over time.}\hfill
-  \frontbio{***}{received the Ph.D. degree in information science from Northmere University in 2013. She is a Professor at Anhui University, Hefei, China. Her research interests include personalized recommendation, user modeling, and graph learning. Her recent work examines how item interactions can help model preferences for collections of items.}\par\vspace{10pt}}
-
 \maketitle
 
 \begin{abstract}
@@ -871,5 +855,21 @@ consistent recommendation advantage under noisy U-B interactions.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
+
+\begin{IEEEbiography}{***}
+is a graduate student at Anhui University, Hefei, China. Her research focuses on graph-based recommendation and the evaluation of ranking models under sparse user feedback. She is interested in how item-level interactions can help a model learn which bundles a user prefers.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}{***}
+received the M.S. degree in software engineering from Northmere University in 2021. He is currently pursuing the Ph.D. degree at Anhui University, Hefei, China. His research interests include representation learning on graphs, implicit feedback, and the reproducibility of recommendation experiments.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}{***}
+received the Ph.D. degree in computer science from Lakebridge University in 2016. He is an Associate Professor at Anhui University, Hefei, China. His research interests include information retrieval and machine learning. He studies how changes in user behavior affect the quality of ranked results over time.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}{***}
+received the Ph.D. degree in information science from Northmere University in 2013. She is a Professor at Anhui University, Hefei, China. Her research interests include personalized recommendation, user modeling, and graph learning. Her recent work examines how item interactions can help model preferences for collections of items.
+\end{IEEEbiography}
 
 \end{document}

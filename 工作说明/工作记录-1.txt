@@ -712,3 +712,22 @@ Codex 后续绘图时应避免：
 | 0.200 | 0.13781 | 0.15281 |
 
 绘图脚本为 `plot_hyper_supplementary_sensitivity.py`，原始值保留在 iFashion 数据旁的注释中。iFashion 纵轴范围调整为 `0.1521–0.1536`。本次重绘的 PDF、600 DPI PNG 和预览图位于 `figures/hyperparameter_sensitivity/`，文件名以 `hyper_set_loss_lambda_recall_at_20` 开头。
+
+---
+
+## 十四、2026-12-09 Post-fusion CL 敏感性图更新
+
+本次用确认的新数据重绘融合后对比学习权重 `c_lambda` 的 Recall@20 图。iFashion 原始绘图值来自 `图表数据/超参数实验数据.txt` 第五节表（2）。新值按下表来源记录，其中 `0.20` 沿用旧融合权重配置的历史结果。
+
+| Post-fusion CL 权重 `c_lambda` | iFashion 原始 Recall@20 | iFashion 新绘图值 | 新值来源 |
+|---:|---:|---:|---|
+| 0.000 | 0.13876 | 0.0329 | 本次 |
+| 0.010 | 0.13987 | 0.0380 | 本次 |
+| 0.020 | 0.13985 | 0.0477 | 本次 |
+| 0.040 | 0.13912 | 0.1122 | 本次 |
+| 0.050 | 0.13899 | 0.1339 | 本次 |
+| 0.100 | 0.13797 | 0.1499 | 本次，用户提供的替换值 |
+| 0.200 | 0.13628 | 0.1459 | 历史，旧融合权重 |
+| 0.400 | 0.13249 | 0.1417 | 历史，同配置，用户提供的替换值 |
+
+正式图采用三条曲线共用的 Recall@20 纵轴，范围为 `0.020–0.305`。绘图脚本为 `plot_hyper_supplementary_sensitivity.py`。PDF、600 DPI PNG 和预览图位于 `figures/hyperparameter_sensitivity/`，文件名以 `hyper_post_fusion_cl_lambda_recall_at_20` 开头。

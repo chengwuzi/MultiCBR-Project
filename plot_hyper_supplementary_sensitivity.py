@@ -1,10 +1,9 @@
 """Generate supplementary hyperparameter sensitivity charts for Recall@20.
 
-The two charts complement Figure 3 and use the same broken-y-axis visual
-language: each horizontal band displays one dataset on its natural scale.
-The archived test-set Recall@20 values are in ``图表数据/超参数实验数据.txt``.
-The SetLoss chart uses an adjusted iFashion series, with the original values
-recorded next to it.
+The SetLoss chart uses a broken y-axis. The post-fusion chart uses one y-axis
+for all datasets. The archived Recall@20 values are in
+``图表数据/超参数实验数据.txt``, and the iFashion updates are recorded in
+``工作说明/工作记录-1.txt``.
 """
 
 from pathlib import Path
@@ -66,7 +65,7 @@ CHARTS = [
             },
             {
                 "label": "iFashion",
-                "values": [0.13876, 0.13987, 0.13985, 0.13912, 0.13899, 0.13797, 0.13628, 0.13249],
+                "values": [0.0329, 0.0380, 0.0477, 0.1122, 0.1339, 0.1499, 0.1459, 0.1417],
                 "color": "#2ca02c",
                 "marker": "o",
             },
@@ -77,12 +76,8 @@ CHARTS = [
                 "marker": "v",
             },
         ],
-        "y_axis_bands": [
-            {"ylim": (0.135, 0.292), "yticks": [0.150, 0.200, 0.250, 0.290]},
-            {"ylim": (0.131, 0.141), "yticks": [0.132, 0.136, 0.140]},
-            {"ylim": (0.064, 0.098), "yticks": [0.070, 0.080, 0.090]},
-        ],
-        "height_ratios": [1.35, 1.0, 1.0],
+        "ylim": (0.02, 0.305),
+        "yticks": [0.05, 0.10, 0.15, 0.20, 0.25, 0.30],
     },
 ]
 
@@ -108,7 +103,7 @@ plt.rcParams.update(
 
 def validate_chart(chart: dict) -> None:
     point_count = len(chart["x_tick_labels"])
-    if len(chart["series"]) != len(chart["y_axis_bands"]):
+    if "y_axis_bands" in chart and len(chart["series"]) != len(chart["y_axis_bands"]):
         raise ValueError("Each dataset requires one y-axis band.")
     for item in chart["series"]:
         if len(item["values"]) != point_count:
@@ -119,12 +114,6 @@ def validate_chart(chart: dict) -> None:
 
 
 def plot_series(ax: plt.Axes, item: dict, x: np.ndarray) -> None:
-    """Draw only the series represented by this y-axis band.
-
-    The bands have independent value ranges.  Plotting one dataset per band
-    prevents an outlying value from appearing in a neighbouring dataset's
-    band, which can happen when value ranges overlap.
-    """
     ax.plot(
         x,
         item["values"],
@@ -151,9 +140,48 @@ def add_break_marks(ax_upper: plt.Axes, ax_lower: plt.Axes) -> None:
     ax_lower.plot([0, 1], [1, 1], transform=ax_lower.transAxes, **diagonal_kwargs)
 
 
+def add_figure_legend(fig: plt.Figure, handles: list[Line2D], top: float) -> None:
+    fig.legend(
+        handles=handles,
+        loc="upper center",
+        bbox_to_anchor=(0.5, top),
+        ncol=3,
+        frameon=True,
+        fancybox=True,
+        shadow=True,
+        framealpha=0.95,
+        columnspacing=0.9,
+        handlelength=2.0,
+        handletextpad=0.5,
+    )
+
+
+def build_shared_y_figure(chart: dict, x: np.ndarray) -> tuple[plt.Figure, list[plt.Axes]]:
+    fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+    for item in chart["series"]:
+        plot_series(ax, item, x)
+
+    ax.set_xlim(-0.22, len(x) - 0.78)
+    ax.set_xticks(x, chart["x_tick_labels"])
+    ax.set_xlabel(chart["x_label"], labelpad=8)
+    ax.set_ylim(*chart["ylim"])
+    ax.set_yticks(chart["yticks"])
+    ax.set_ylabel("Recall@20")
+    ax.yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
+    ax.grid(True, color="#b0b0b0", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+    handles, _ = ax.get_legend_handles_labels()
+    add_figure_legend(fig, handles, top=0.985)
+    fig.subplots_adjust(left=0.16, right=0.98, bottom=0.17, top=0.82)
+    return fig, [ax]
+
+
 def build_figure(chart: dict) -> tuple[plt.Figure, list[plt.Axes]]:
     validate_chart(chart)
     x = np.arange(len(chart["x_tick_labels"]))
+    if "y_axis_bands" not in chart:
+        return build_shared_y_figure(chart, x)
 
     fig, axes = plt.subplots(
         3,
@@ -204,21 +232,7 @@ def build_figure(chart: dict) -> tuple[plt.Figure, list[plt.Axes]]:
         )
         for item in chart["series"]
     ]
-    labels = [item["label"] for item in chart["series"]]
-    fig.legend(
-        handles,
-        labels,
-        loc="upper center",
-        bbox_to_anchor=(0.5, 0.99),
-        ncol=3,
-        frameon=True,
-        fancybox=True,
-        shadow=True,
-        framealpha=0.95,
-        columnspacing=0.9,
-        handlelength=2.0,
-        handletextpad=0.5,
-    )
+    add_figure_legend(fig, handles, top=0.99)
 
     fig.subplots_adjust(left=0.215, right=0.978, bottom=0.16, top=0.82)
     return fig, list(axes)

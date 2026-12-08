@@ -1,0 +1,6 @@
+base_config: config.yaml
+dataset: iFashion
+
+# Candidate order of Fig. 5(c) and Fig. 5(e).
+setloss: [0, 0.005, 0.010, 0.020, 0.040, 0.050, 0.100, 0.200]
+clambda: [0, 0.010, 0.020, 0.040, 0.050, 0.100, 0.200, 0.400]

@@ -175,6 +175,8 @@ def run(plan_path, run_id, sweeps, gpu=None, dry_run=False):
     state_path = directory / "state.json"
     experiments = load_experiments(plan_path)
     selected = [item for item in experiments if item["sweep"] in sweeps]
+    # Change execution order while preserving the experiment order used in the resume signature.
+    selected.sort(key=lambda item: item["sweep"] != "clambda")
     for item in selected:
         config = item["config"]
         validate_config(config, config["seed"])

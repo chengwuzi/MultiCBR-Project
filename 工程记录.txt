@@ -1951,3 +1951,21 @@ Next, CCL applies contrastive learning between the reconstructed U-B view and ea
 （3）现有证据的范围。iFashion 的 Pretrain-Sim 对照比较了直接按预训练用户与捆绑的相似度筛边和按 PDGR 评分筛边的推荐效果。这个比较支持采用细化后的偏好评分；要判断预训练表示输入和 0/1 交互输入哪一种更好，需要专门的同条件对照。答辩时可概括为：先用 LightGCN 从整张图学到协同关系，再在同一表示空间中汇总个人历史、细化偏好、比较每条历史交互的匹配程度。
 
 原文来源：DiffRec（https://arxiv.org/abs/2304.04971），DCBR（https://ojs.aaai.org/index.php/AAAI/article/download/33314/35469），DCDL（https://www.sciencedirect.com/science/article/pii/S1566253525002271），RDiffBR（https://arxiv.org/abs/2507.03280），MoDiffE（https://doi.org/10.1145/3799250），DDRM（https://arxiv.org/abs/2401.06982）。
+
+第三十一项：投稿前复审中暂不调整的六个问题
+
+记录日期：2026-12-08（北京时间）
+
+用户已审阅以下六项，认为现阶段没有必要据此修改论文。本轮按现稿保留，记录复审所见及其适用范围。
+
+（1）表 I 的数据统计口径。表中沿用公开基准报告的 U-B 交互总量，Youshu 为 51,377 条，NetEase 为 302,303 条。本地训练、验证和测试划分合并去重后，两者分别为 49,351 条和 302,276 条。
+
+（2）完整模型与仓库默认配置。当前 config.yaml 中，NetEase 和 Youshu 默认关闭图重构，iFashion 默认关闭融合前对比。Youshu 的默认温度为 0.23，正文统一写为 0.20。生成主表时采用的具体配置仍以对应实验的运行记录为准。
+
+（3）DDMMCL 基线。引言已引用 DDMMCL。它同样将扩散与多视图对比用于捆绑推荐，并在 Youshu、NetEase 和 iFashion 上评测。表 II 保留现有十个基线，本轮不增加 DDMMCL 对比实验。
+
+（4）图 2 与稀疏用户实验的证据范围。图 2 支持 PDGR 整套筛边策略的效果。现有 Pretrain-Sim 用预训练用户向量给捆绑打分，图中没有直接用未经细化的历史捆绑均值向量打分的对照，因而无法单独估计扩散细化带来的收益。图 3 的稀疏用户分组结果来自 NetEase。
+
+（5）提交文件的版本及作者占位。output/pdf/ReCoBR-current.pdf 中的挑战二仍为旧稿，当前定稿在 TCSS文件/main.tex。当前源稿的首页和末页仍使用排版预览时的作者占位信息，包括示例邮箱和占位简介。
+
+（6）表 II 中 DCDL 的 Youshu 数值。Recall@20 为 0.2858，NDCG@20 为 0.1701，两项分别对应 ReCoBR 在该列 2.17% 和 3.41% 的相对提升。这两个数与 EBRec 原论文在 Youshu 上报告的对应结果相同。表中数值沿用现稿，DCDL 两项数值的来源仍按既有工程记录标为待确认。

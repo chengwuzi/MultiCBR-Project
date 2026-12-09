@@ -9,6 +9,7 @@
 \usepackage{stfloats}
 
 \begin{document}
+\bstctlcite{IEEEtran:BSTcontrol}
 
 \title{Diffusion-Driven Graph Reconstruction and Cross-View Contrastive Learning for Bundle Recommendation}
 
@@ -149,7 +150,7 @@ Here, $\odot$ denotes element-wise multiplication and $[\,\cdot\,;\,\cdot\,]$ de
 =f_\theta(\mathbf p_{u,t},\mathbf e_u^0,t).
 \tag{6}
 \end{equation}
-During training, we uniformly sample a user $u\in\mathcal U_+$ and a timestep $t\in\{1,\ldots,T\}$. We then sample Gaussian noise to construct $\mathbf p_{u,t}$ as in Eq. (4). We use the mean squared error (MSE)~\cite{wang2009mse} as the reconstruction loss:
+During training, we uniformly sample a user $u\in\mathcal U_+$ and a timestep $t\in\{1,\ldots,T\}$. We then sample Gaussian noise to construct $\mathbf p_{u,t}$ as in~(4). We use the mean squared error (MSE)~\cite{wang2009mse} as the reconstruction loss:
 \begin{equation}
 \mathcal L_{\mathrm{mse}}
 =\mathbb E_{u,t,\boldsymbol\epsilon}
@@ -163,7 +164,7 @@ Minimizing this loss trains the denoiser to recover $\mathbf p_{u,0}$ from $\mat
 
 \subsubsection{Bundle-Set Consistency in Denoising}
 
-The reconstruction loss in Eq. (7) supervises recovery of the pooled historical preference vector. Graph reconstruction, however, requires scoring each historical bundle against the denoised preference. We therefore introduce a bundle-set consistency loss (SetLoss) to preserve useful preference information from the user's historical bundles. SetLoss encourages consistency between the denoised preference and the user's historical bundle embeddings:
+The reconstruction loss in~(7) supervises recovery of the pooled historical preference vector. Graph reconstruction, however, requires scoring each historical bundle against the denoised preference. We therefore introduce a bundle-set consistency loss (SetLoss) to preserve useful preference information from the user's historical bundles. SetLoss encourages consistency between the denoised preference and the user's historical bundle embeddings:
 \begin{equation}
 \mathcal L_{\mathrm{set}}
 =\mathbb E_{u,t,\boldsymbol\epsilon}
@@ -312,7 +313,7 @@ We train the model to rank an observed bundle $b^+$ above an unobserved bundle $
 \end{equation}
 where $\sigma$ is the sigmoid function.
 
-We use two auxiliary contrastive losses during recommendation training. Before fusion, $\mathcal L_{\mathrm A}$ in Eq. (16) aligns the representation of each user or bundle across views. After fusion, we follow MultiCBR~\cite{ma2024multicbr} and apply a contrastive loss to the fused representations. Let $\mathbf E_U=(\mathbf e_{u_j})_{j=1}^{m}$ and $\mathbf E_B=(\mathbf e_{b_j^+})_{j=1}^{m}$ denote the user and positive bundle representations in minibatch order. Using the contrastive objective in Eq. (15), we compute
+We use two auxiliary contrastive losses during recommendation training. Before fusion, $\mathcal L_{\mathrm A}$ in~(16) aligns the representation of each user or bundle across views. After fusion, we follow MultiCBR~\cite{ma2024multicbr} and apply a contrastive loss to the fused representations. Let $\mathbf E_U=(\mathbf e_{u_j})_{j=1}^{m}$ and $\mathbf E_B=(\mathbf e_{b_j^+})_{j=1}^{m}$ denote the user and positive bundle representations in minibatch order. Using the contrastive objective in~(15), we compute
 \begin{equation}
 \mathcal L_{\mathrm C}
 =\frac{1}{2}\left[
@@ -332,9 +333,9 @@ Each representation is paired with itself at the same batch position. The other 
 \end{equation}
 Here, $\Theta$ contains the trainable initial embeddings of users, bundles, and items. The nonnegative coefficients $\lambda_a$, $\lambda_c$, and $\lambda_r$ control the weights of the two auxiliary losses and the regularization term, respectively.
 
-After offline U-B pretraining, we alternate between graph reconstruction and recommendation training in each epoch. We first update the denoiser using $\mathcal L_{\mathrm D}$ in Eq. (9). The updated denoiser refines each user's historical preference representation, which we use to score the user's observed U-B interactions. We then rebuild the U-B graph by retaining the highest-scoring interactions as in Eq. (12). With this graph fixed, we update the recommendation embeddings on ranking minibatches using $\mathcal L_{\mathrm R}$.
+After offline U-B pretraining, we alternate between graph reconstruction and recommendation training in each epoch. We first update the denoiser using $\mathcal L_{\mathrm D}$ in~(9). The updated denoiser refines each user's historical preference representation, which we use to score the user's observed U-B interactions. We then rebuild the U-B graph by retaining the highest-scoring interactions as in~(12). With this graph fixed, we update the recommendation embeddings on ranking minibatches using $\mathcal L_{\mathrm R}$.
 
-At inference time, we compute the fused user and bundle representations using the reconstructed U-B graph and the two auxiliary views. For each user, we exclude bundles observed during training and rank the remaining bundles by the score in Eq. (18).
+At inference time, we compute the fused user and bundle representations using the reconstructed U-B graph and the two auxiliary views. For each user, we exclude bundles observed during training and rank the remaining bundles by the score in~(18).
 
 \subsection{Computational Complexity}
 
@@ -371,7 +372,7 @@ recommendation methods on three public datasets.
 
 \subsection{Experimental Settings}
 
-\paragraph{Datasets}
+\subsubsection{Datasets}
 To evaluate ReCoBR, we conduct experiments on three public
 datasets: \textbf{Youshu}~\cite{chen2019dam},
 \textbf{iFashion}~\cite{chen2019pog}, and
@@ -518,7 +519,7 @@ NDCG@$K$~\cite{wang2019ngcf}, with $K\in\{20,40\}$.
     }
 \end{table*}
 
-\paragraph{Baselines}
+\subsubsection{Baselines}
 We compare ReCoBR with ten representative recommendation
 methods. The first four methods treat bundles as items and use only
 U-B interactions.
@@ -548,7 +549,7 @@ It uses intermediate denoising outputs to make user representations more evenly 
 It then uses these graphs to learn user and bundle representations through multi-view contrastive learning.
 \end{itemize}
 
-\paragraph{Parameter Settings}
+\subsubsection{Parameter Settings}
 All experiments are implemented on a GeForce RTX 3090 GPU.
 For ReCoBR, we use 64-dimensional embeddings with
 Xavier~\cite{glorot2010xavier} initialization and two propagation
@@ -766,7 +767,7 @@ objective constrains the fused representations used for recommendation.
     \label{fig:hyperparameter}
 \end{figure*}
 
-\paragraph{Interaction Selection Strategies}
+\subsubsection{Interaction Selection Strategies}
 To examine how the selection strategy affects recommendation,
 we compare ReCoBR with four variants on iFashion.
 \textbf{Original UB} uses the observed U-B graph without filtering.
@@ -787,7 +788,7 @@ for interaction selection. In contrast, PDGR constructs and
 denoises historical preference representations before scoring
 connections, providing a more effective basis for graph reconstruction.
 
-\paragraph{Performance on Sparse Users}
+\subsubsection{Performance on Sparse Users}
 To evaluate CCL for sparse users, we sort NetEase users by
 increasing training U-B interaction counts and divide them
 into four equally sized groups (G1--G4). We compare ReCoBR
@@ -799,7 +800,7 @@ The larger gains in G1 indicate that additional cross-view
 supervision is particularly useful when users have few historical
 bundle interactions.
 
-\paragraph{Robustness to Noisy U-B Interactions}
+\subsubsection{Robustness to Noisy U-B Interactions}
 To evaluate robustness to noisy interactions, we add random
 U-B connections at noise ratios from 0\% to 25\%.
 For each dataset and noise ratio, ReCoBR, CrossCBR, and

@@ -29,9 +29,9 @@ iFashion,MultiCBR,injection,0.10,0.14833,0.12010
 iFashion,MultiCBR,injection,0.15,0.14732,0.11967
 iFashion,MultiCBR,injection,0.20,0.14654,0.11942
 iFashion,MultiCBR,injection,0.25,0.14474,0.11808
-iFashion,ReCoBR,injection,0.00,0.15622,0.13128
-iFashion,ReCoBR,injection,0.05,0.15599,0.13117
-iFashion,ReCoBR,injection,0.10,0.15489,0.13181
+iFashion,ReCoBR,injection,0.00,0.15502,0.13128
+iFashion,ReCoBR,injection,0.05,0.15479,0.13117
+iFashion,ReCoBR,injection,0.10,0.15369,0.13181
 iFashion,ReCoBR,injection,0.15,0.15291,0.13139
 iFashion,ReCoBR,injection,0.20,0.15139,0.13052
 iFashion,ReCoBR,injection,0.25,0.14871,0.12955
@@ -47,7 +47,7 @@ NetEase,MultiCBR,injection,0.10,0.08888,0.04848
 NetEase,MultiCBR,injection,0.15,0.08684,0.04738
 NetEase,MultiCBR,injection,0.20,0.08648,0.04724
 NetEase,MultiCBR,injection,0.25,0.08428,0.04636
-NetEase,ReCoBR,injection,0.00,0.09367,0.05028
+NetEase,ReCoBR,injection,0.00,0.09490,0.05081
 NetEase,ReCoBR,injection,0.05,0.09397,0.05047
 NetEase,ReCoBR,injection,0.10,0.09305,0.05007
 NetEase,ReCoBR,injection,0.15,0.09020,0.04901

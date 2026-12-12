@@ -312,7 +312,7 @@ We train the model to rank an observed bundle $b^+$ above an unobserved bundle $
 \end{equation}
 where $\sigma$ is the sigmoid function.
 
-We use two auxiliary contrastive losses during recommendation training. Before fusion, $\mathcal L_{\mathrm A}$ in~(16) aligns the representation of each user or bundle across views. After fusion, we follow MultiCBR~\cite{ma2024multicbr} and apply a contrastive loss to the fused representations. Let $\mathbf E_U=(\mathbf e_{u_j})_{j=1}^{m}$ and $\mathbf E_B=(\mathbf e_{b_j^+})_{j=1}^{m}$ denote the user and positive bundle representations in minibatch order. Using the contrastive objective in~(15), we compute
+We use two auxiliary contrastive losses during recommendation training. Before fusion, $\mathcal L_{\mathrm A}$ in~(16) aligns the representation of each user or bundle across views. We compute the post-fusion contrastive loss as in MultiCBR's public implementation~\cite{ma2024multicbr}. Let $\mathbf E_U=(\mathbf e_{u_j})_{j=1}^{m}$ and $\mathbf E_B=(\mathbf e_{b_j^+})_{j=1}^{m}$ denote the user and positive bundle representations in minibatch order. Using the contrastive objective in~(15), we compute
 \begin{equation}
 \mathcal L_{\mathrm C}
 =\frac{1}{2}\left[

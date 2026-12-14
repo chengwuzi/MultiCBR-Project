@@ -24,7 +24,7 @@ SERIES = [
     {
         "label": "iFashion",
         "x": np.arange(6),
-        "values": np.array([0.15510, 0.15570, 0.15550, 0.15610, 0.15590, 0.15560]),
+        "values": np.array([0.15370, 0.15570, 0.15550, 0.15590, 0.15590, 0.15560]),
         "color": "#2ca02c",
         "marker": "o",
     },
@@ -51,8 +51,8 @@ Y_AXIS_BANDS = [
         "yticks": [0.2880, 0.2920, 0.2940],
     },
     {
-        "ylim": (0.1549, 0.1563),
-        "yticks": [0.1550, 0.1556, 0.1562],
+        "ylim": (0.1534, 0.1563),
+        "yticks": [0.1540, 0.1550, 0.1560],
     },
     {
         "ylim": (0.0902, 0.0955),
@@ -173,7 +173,7 @@ def build_figure() -> tuple[plt.Figure, list[plt.Axes]]:
         handletextpad=0.5,
     )
 
-    fig.subplots_adjust(left=0.215, right=0.99, bottom=0.16, top=0.82)
+    fig.subplots_adjust(left=0.215, right=0.965, bottom=0.16, top=0.82)
     return fig, list(axes)
 
 

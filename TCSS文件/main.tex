@@ -51,7 +51,7 @@ Our main contributions are summarized as follows:
 \begin{figure*}[!t]
     \centering
     \includegraphics[width=0.98\textwidth]{Figures/digo_framework.png}
-    \caption{Overall framework of ReCoBR. PDGR reconstructs the U-B graph using pretrained embeddings and user-conditioned diffusion. The denoiser is trained with reconstruction and bundle-set consistency losses. CCL applies cross-view contrastive learning before representation fusion. Pool denotes mean pooling.}
+    \caption{Overall framework of ReCoBR. PDGR reconstructs the U-B graph using pretrained embeddings and user-conditioned diffusion. The denoiser is trained with reconstruction and bundle-set consistency losses. Noise is added only during denoiser training, and preference refinement starts from $\mathbf{p}_{u,0}$ as in~\eqref{eq:preference-refinement}. CCL applies cross-view contrastive learning before representation fusion. Pool denotes mean pooling.}
     \label{fig:framework}
 \end{figure*}
 
@@ -195,7 +195,7 @@ To reconstruct the U-B graph, we use the trained denoiser to iteratively refine 
 \qquad t=T,T-1,\ldots,1,\\
 \mathbf p_u^\star&=\mathbf r_{u,0}.
 \end{aligned}
-\tag{10}
+\tag{10}\label{eq:preference-refinement}
 \end{equation}
 Here, $\mathbf r_{u,t}$ is the intermediate representation during refinement, and $\mathbf p_u^\star$ is the final refined preference. Each step passes the current representation, the pretrained user embedding, and the timestep to the denoiser.
 
@@ -534,8 +534,8 @@ It contrasts embeddings from this view with those from the original graph.
 \end{itemize}
 The remaining six methods are designed for bundle recommendation and use item-level information.
 \begin{itemize}
-\item \textbf{BGCN}: The model uses graph convolution to learn user preferences in the bundle and item views.
-It ranks candidate bundles by adding the scores from the two views~\cite{chang2020bgcn}.
+\item \textbf{BGCN}~\cite{chang2020bgcn}: The model uses graph convolution to learn user preferences in the bundle and item views.
+It ranks candidate bundles by adding the scores from the two views.
 \item \textbf{MIDGN}~\cite{zhao2022midgn}: The model disentangles user intents at two levels.
 The global view captures intents across bundles, while the local view captures intents within each bundle.
 \item \textbf{CrossCBR}~\cite{ma2022crosscbr}: The model learns user and bundle representations from the bundle and item views.
@@ -655,7 +655,6 @@ bundle preferences when U-B feedback is sparse.
     }
 \end{table}
 
-\newpage
 \subsection{Ablation Study}
 
 Table~\ref{tab:ablation} compares ReCoBR with five variants:
@@ -695,8 +694,7 @@ objective constrains the fused representations used for recommendation.
     \end{tabular}
 
     \caption{Interaction selection on iFashion using Recall@20
-    and NDCG@20. The horizontal-axis variable $K$ denotes the
-    per-user retention limit $\kappa$.}
+    and NDCG@20.}
     \label{fig:interaction-selection}
 \end{figure}
 

@@ -28,6 +28,8 @@ MultiCBR-Base: 经过我处理的版本，加了一些便携性改动（环境�
 
 DiffWBR 离线学习捆绑成员的遮蔽恢复分数，按每个捆绑的排名提高选中物品的权重。默认只改变 U-I 视图从物品到捆绑的池化。恢复分数衡量给定其他成员时的可恢复性，推荐收益需要用配对实验验证。
 
+扩散、评分缓存、边权和批量实验集中在 [diffwbr/__init__.py](diffwbr/__init__.py)，可作为一个文件阅读或上传审阅。合并沿用同一版代码的实验和缓存指纹，运行入口仍为 `train.py` 和 `diffwbr_cli.py`。缓存指纹按相关代码段计算，调整 Top-K 实现或实验调度时仍可复用扩散训练和评分缓存。
+
 ### 环境与最小流程
 
 DiffWBR 使用 Python 3.9 或更新版本。Windows 上已验证 PyTorch 2.5.1 CPU、NumPy 2.0.1、SciPy 1.13.1。安装依赖后，用 `--device cpu` 或 `--device cuda:0` 指明设备。CUDA 实验需要与驱动兼容的 CUDA 版 PyTorch。
@@ -78,10 +80,10 @@ python diffwbr_cli.py final-summary <seed-0-run> <seed-1-run> <seed-2-run>
 
 | 实现 | 公式与口径 |
 |---|---|
-| [扩散过程](diffwbr/diffusion.py) | Deletion 按 aₜ=1−t/T 保留原成员，只在被置零的位置做 BCE。Binary 以相同的 aₜ 保留上一位，否则按 B-I 密度重采样，支持 π=0.5。反向按两种原始位分别归一化后验，再用恢复概率混合。Gaussian 用 aₜ=exp(−5t/T)、重构 MSE 和以预测 x₀ 参数化的高斯后验，t=1 返回预测 x₀。 |
-| [训练与缓存](diffwbr/pipeline.py) | 只读尺寸及 B-I，按批构造稠密张量，优化去噪代理目标。离散损失的固定正例倍数记录在缓存中，预测时减去其对数。Gaussian 的保留率、误加数和空上下文以 xₜ≥0.5 的探针口径统计。 |
-| [遮蔽恢复评分](diffwbr/edge_scores.py) | Grouped 每轮把已有成员均分为最多四组，循环遮蔽并只给目标位评分。时间步使累计保留系数接近可见比例。Binary 保留可见正例、扰动其余位并强制目标为零。Gaussian 在清除目标后加噪。每个目标用一次前向的 x₀ 预测。Deletion 的对照为 natural_masked，并对未覆盖边作一次目标被删条件下的补采样。Gaussian 和 Binary 的 direct 可能利用可见成员信号。 |
-| [边权构造](diffwbr/weights.py) | 每行在原边中选 k=min(K,n) 或 k=min(n,max(1,ceil(rn)))。选中边的 A 为 γ，其他边为 1。池化除以 n+(γ−1)k。单物品池化权重为 1，空行保持零。固定随机种子处理并列，改变 K 时保持选中集合嵌套。 |
+| [扩散过程](diffwbr/__init__.py#L138) | Deletion 按 aₜ=1−t/T 保留原成员，只在被置零的位置做 BCE。Binary 以相同的 aₜ 保留上一位，否则按 B-I 密度重采样，支持 π=0.5。反向按两种原始位分别归一化后验，再用预测的原始位概率混合。Gaussian 用 aₜ=exp(−5t/T)、重构 MSE 和以预测 x₀ 参数化的高斯后验，t=1 返回预测 x₀。 |
+| [训练与缓存](diffwbr/__init__.py#L407) | 只读尺寸及 B-I，按批构造稠密张量，优化去噪代理目标。离散损失的固定正例倍数记录在缓存中，预测时减去其对数。Gaussian 的保留率、误加数和空上下文以 xₜ≥0.5 的探针口径统计。 |
+| [遮蔽恢复评分](diffwbr/__init__.py#L268) | Grouped 每轮把已有成员均分为最多四组，循环遮蔽并只给目标位评分。时间步使累计保留系数接近可见比例。Binary 保留可见正例、扰动其余位并强制目标为零。Gaussian 在清除目标后加噪。每个目标用一次前向的 x₀ 预测。Deletion 的对照为 natural_masked，并对未覆盖边作一次目标被删条件下的补采样。Gaussian 和 Binary 的 direct 可能利用可见成员信号。 |
+| [边权构造](diffwbr/__init__.py#L599) | 每行在原边中选 k=min(K,n) 或 k=min(n,max(1,ceil(rn)))。选中边的 A 为 γ，其他边为 1。池化除以 n+(γ−1)k。单物品池化权重为 1，空行保持零。固定随机种子处理并列，改变 K 时保持选中集合嵌套。 |
 | [三视图接入](models/MultiCBR.py) | `pool` 将 A 只传给 B-I 池化。扩展 `pool_and_bi` 也用未归一化 A 构建 B-I 传播图，再做对称归一化。训练 ED 先丢边，再按幸存边的权重归一化。评估继续使用对应权重，关闭增强。 |
 
 Grouped 是受控遮蔽探测。评分缓存绑定数据、调度、扩散 checkpoint、评分种子、执行环境和程序版本，可跨 K、γ、scope 及推荐种子复用。Grouped 元数据记录实际遮蔽比例对应的时间步。B-I 重复坐标在新实验中合并后按二值图训练基线和各方法，原基线入口保留原始计数语义。训练过的捆绑行上的恢复能力只反映受控探测结果。

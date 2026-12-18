@@ -9,11 +9,23 @@ from statistics import mean, stdev
 
 import torch
 
-from diffwbr.edge_scores import ScoreSettings
-from diffwbr.experiment import add_recommendation_args, choose_device, final_test, load_config, lock_result
-from diffwbr.experiment import locked_run, saved_weights
-from diffwbr.pipeline import DenoiseSettings, prepare_scores, train_denoiser
-from diffwbr.storage import json_text, read_json, write_json
+from diffwbr import (
+    DenoiseSettings,
+    ScoreSettings,
+    add_recommendation_args,
+    choose_device,
+    final_test,
+    json_text,
+    load_config,
+    lock_result,
+    locked_run,
+    prepare_scores,
+    read_json,
+    run_study,
+    saved_weights,
+    train_denoiser,
+    write_json,
+)
 from utility import read_bundle_membership
 
 
@@ -132,7 +144,6 @@ def main():
                                         train_missing=args.train_missing or args.rebuild_training)
         print(checkpoint.resolve(), flush=True)
         return
-    from diffwbr.study import run_study
     from train import fit, test
     run_study(args, config, device, denoise, score, cache, fit, test)
 

@@ -8,13 +8,31 @@ import numpy as np
 import scipy.sparse as sp
 import torch
 
-from diffwbr.diffusion import Denoiser, Diffusion, denoising_loss
-from diffwbr.edge_scores import Probe, ScoreSettings, grouped_probes, probe_inputs, score_edges
-from diffwbr.experiment import final_test, lock_result, run_recommendation
-from diffwbr.pipeline import DenoiseSettings, load_scores, prepare_scores, train_denoiser
-from diffwbr.storage import file_hash, fingerprint, read_json, write_json
-from diffwbr.study import selection_report, uniform_choice
-from diffwbr.weights import build_weights
+from diffwbr import (
+    DenoiseSettings,
+    Denoiser,
+    Diffusion,
+    Probe,
+    ScoreSettings,
+    _implementation_hash,
+    build_weights,
+    denoising_loss,
+    file_hash,
+    final_test,
+    fingerprint,
+    grouped_probes,
+    load_scores,
+    lock_result,
+    prepare_scores,
+    probe_inputs,
+    read_json,
+    run_recommendation,
+    score_edges,
+    selection_report,
+    train_denoiser,
+    uniform_choice,
+    write_json,
+)
 from models.MultiCBR import MultiCBR
 from train import fit, test as evaluate
 from utility import BundleTrainDataset, read_bundle_membership, read_pairs
@@ -239,6 +257,27 @@ class DiffusionTests(unittest.TestCase):
             _, coverage, _ = score_edges(z, process, model, ScoreSettings(method=method, repeats=1), CPU)
             self.assertEqual(int(np.count_nonzero(coverage)), z.nnz - 1)
 
+    def test_cache_fingerprints_follow_their_implementation_sections(self):
+        source = (Path(__file__).resolve().parents[1] / "diffwbr" / "__init__.py").read_bytes()
+        source = source.replace(b"\r\n", b"\n")
+        sections = ("diffusion", "pipeline", "edge_scores")
+
+        def hashes(content):
+            with patch.object(Path, "read_bytes", return_value=content):
+                return tuple(_implementation_hash(f"diffwbr/{section}.py") for section in sections)
+
+        baseline = hashes(source)
+        self.assertEqual(hashes(source.replace(b"\n", b"\r\n")), baseline)
+        self.assertEqual(hashes(source + b"\n# An experiment-only edit\n"), baseline)
+        changed_weights = hashes(source.replace(b"\n# Bundle weights\n", b"\n# Bundle weights\n# Edit\n", 1))
+        self.assertEqual(changed_weights, baseline)
+        changed_scoring = hashes(source.replace(b"\n# Edge scoring\n", b"\n# Edge scoring\n# Edit\n", 1))
+        self.assertEqual(changed_scoring[:2], baseline[:2])
+        self.assertNotEqual(changed_scoring[2], baseline[2])
+        changed_diffusion = hashes(source.replace(b"\n# Diffusion and denoising\n",
+                                                 b"\n# Diffusion and denoising\n# Edit\n", 1))
+        self.assertNotEqual(changed_diffusion[0], baseline[0])
+
     def test_score_cache_reuse_and_rejection(self):
         z = membership()
         denoise = DenoiseSettings(steps=2, epochs=1, hidden=4, time_dim=2, batch_size=3)
@@ -246,7 +285,7 @@ class DiffusionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as path:
             original = prepare_scores(z, denoise, settings, path, CPU)
             digest = file_hash(original)
-            with patch("diffwbr.pipeline.denoising_loss", side_effect=AssertionError("cache retrained")):
+            with patch("diffwbr.denoising_loss", side_effect=AssertionError("cache retrained")):
                 hit = prepare_scores(z, denoise, settings, path, CPU, train_missing=False)
             self.assertEqual(hit, original)
             self.assertEqual(file_hash(hit), digest)
@@ -274,13 +313,13 @@ class DiffusionTests(unittest.TestCase):
                 calls += 1
                 return denoising_loss(*args, **kwargs)
 
-            with patch("diffwbr.pipeline.denoising_loss", side_effect=interrupt_after_epoch):
+            with patch("diffwbr.denoising_loss", side_effect=interrupt_after_epoch):
                 with self.assertRaisesRegex(RuntimeError, "interrupted after first epoch"):
                     train_denoiser(z, settings, interrupted, CPU)
             # A partially trained denoiser is available for resume but cannot be scored.
             with self.assertRaises(FileNotFoundError):
                 train_denoiser(z, settings, interrupted, CPU, train_missing=False)
-            with patch("diffwbr.pipeline.denoising_loss", wraps=denoising_loss) as loss:
+            with patch("diffwbr.denoising_loss", wraps=denoising_loss) as loss:
                 _, _, restored, _, _, _, epochs = train_denoiser(z, settings, interrupted, CPU)
             self.assertEqual(loss.call_count, 2)
             self.assertEqual([row["epoch"] for row in epochs], [1, 2])
@@ -352,7 +391,7 @@ class ExperimentTests(unittest.TestCase):
             )
             conf.pop("device")
             output = Path(path) / "runs"
-            with patch("diffwbr.experiment.publish_best", side_effect=RuntimeError("interrupted before publication")):
+            with patch("diffwbr.publish_best", side_effect=RuntimeError("interrupted before publication")):
                 with self.assertRaisesRegex(RuntimeError, "interrupted before publication"):
                     run_recommendation(conf, "MultiCBR", CPU, output, fit, evaluate)
             pending, = output.rglob("best.pending.pt")

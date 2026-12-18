@@ -28,7 +28,7 @@ def get_cmd():
     parser.add_argument("--protocol", choices=("legacy", "validation"), help="DiffWBR defaults to validation")
     preliminary, _ = parser.parse_known_args()
     if preliminary.model == "DiffWBR" or preliminary.protocol == "validation":
-        from diffwbr.experiment import add_recommendation_args
+        from diffwbr import add_recommendation_args
         add_recommendation_args(parser)
     else:
         parser.add_argument("--config", default="config.yaml")
@@ -41,7 +41,7 @@ def main():
     if args.protocol == "validation" or args.model == "DiffWBR":
         if args.protocol == "legacy":
             raise ValueError("The legacy protocol is the original MultiCBR entry point")
-        from diffwbr.experiment import run_from_args
+        from diffwbr import run_from_args
         run_from_args(args, fit, test)
         return
 

@@ -46,7 +46,7 @@ def np_edge_dropout(values, dropout_ratio):
 
 
 class MultiCBR(nn.Module):
-    def __init__(self, conf, raw_graph):
+    def __init__(self, conf, raw_graph, weighted_bi=None, scope="pool"):
         super().__init__()
         self.conf = conf
         device = self.conf["device"]
@@ -67,6 +67,19 @@ class MultiCBR(nn.Module):
 
         assert isinstance(raw_graph, list)
         self.ub_graph, self.ui_graph, self.bi_graph = raw_graph
+        if scope not in {"pool", "pool_and_bi"}:
+            raise ValueError(f"Unsupported B-I scope: {scope}")
+        if weighted_bi is not None and (
+            not sp.isspmatrix_csr(weighted_bi)
+            or weighted_bi.shape != self.bi_graph.shape
+            or not np.array_equal(weighted_bi.indptr, self.bi_graph.indptr)
+            or not np.array_equal(weighted_bi.indices, self.bi_graph.indices)
+            or not np.isfinite(weighted_bi.data).all()
+            or np.any(weighted_bi.data < 1)
+        ):
+            raise ValueError("Expected raw B-I weights on exactly the original CSR edges")
+        self.bi_pool_graph = self.bi_graph if weighted_bi is None else weighted_bi
+        self.bi_message_graph = self.bi_pool_graph if scope == "pool_and_bi" else self.bi_graph
 
         # generate the graph without any dropouts for testing
         self.UB_propagation_graph_ori = self.get_propagation_graph(self.ub_graph)
@@ -74,8 +87,8 @@ class MultiCBR(nn.Module):
         self.UI_propagation_graph_ori = self.get_propagation_graph(self.ui_graph)
         self.UI_aggregation_graph_ori = self.get_aggregation_graph(self.ui_graph)
 
-        self.BI_propagation_graph_ori = self.get_propagation_graph(self.bi_graph)
-        self.BI_aggregation_graph_ori = self.get_aggregation_graph(self.bi_graph)
+        self.BI_propagation_graph_ori = self.get_propagation_graph(self.bi_message_graph)
+        self.BI_aggregation_graph_ori = self.get_aggregation_graph(self.bi_pool_graph)
 
         # generate the graph with the configured dropouts for training, if aug_type is OP or MD, the following graphs with be identical with the aboves
         self.UB_propagation_graph = self.get_propagation_graph(self.ub_graph, self.conf["UB_ratio"])
@@ -83,8 +96,8 @@ class MultiCBR(nn.Module):
         self.UI_propagation_graph = self.get_propagation_graph(self.ui_graph, self.conf["UI_ratio"])
         self.UI_aggregation_graph = self.get_aggregation_graph(self.ui_graph, self.conf["UI_ratio"])
 
-        self.BI_propagation_graph = self.get_propagation_graph(self.bi_graph, self.conf["BI_ratio"])
-        self.BI_aggregation_graph = self.get_aggregation_graph(self.bi_graph, self.conf["BI_ratio"])
+        self.BI_propagation_graph = self.get_propagation_graph(self.bi_message_graph, self.conf["BI_ratio"])
+        self.BI_aggregation_graph = self.get_aggregation_graph(self.bi_pool_graph, self.conf["BI_ratio"])
 
         if self.conf['aug_type'] == 'MD':
             self.init_md_dropouts()
@@ -294,8 +307,8 @@ class MultiCBR(nn.Module):
             self.UI_propagation_graph = self.get_propagation_graph(self.ui_graph, self.conf["UI_ratio"])
             self.UI_aggregation_graph = self.get_aggregation_graph(self.ui_graph, self.conf["UI_ratio"])
 
-            self.BI_propagation_graph = self.get_propagation_graph(self.bi_graph, self.conf["BI_ratio"])
-            self.BI_aggregation_graph = self.get_aggregation_graph(self.bi_graph, self.conf["BI_ratio"])
+            self.BI_propagation_graph = self.get_propagation_graph(self.bi_message_graph, self.conf["BI_ratio"])
+            self.BI_aggregation_graph = self.get_aggregation_graph(self.bi_pool_graph, self.conf["BI_ratio"])
 
         # users: [bs, 1]
         # bundles: [bs, 1+neg_num]

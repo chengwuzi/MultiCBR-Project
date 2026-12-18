@@ -96,3 +96,45 @@ Youshu:
 
   epochs: 100
   test_interval: 5
+
+
+diffwbr:
+  cache: runs_diffwbr/cache
+  diffusion:
+    steps: 20
+    hidden: 128
+    time_dim: 16
+    lr: 1.0e-3
+    batch_size: 64
+    epochs: 30
+    seed: 11
+    gaussian_decay: 5.0
+    binary_prior: sparse
+    pos_weight: 0.0 # automatic fixed multiplier, recorded in the cache
+  scoring:
+    method: grouped
+    groups: 4
+    repeats: 3
+    batch_size: 64
+    seed: 17
+    direct_fraction: 0.2
+  recommendation:
+    seed: 0
+    workers: 0
+  weights:
+    scope: pool
+    gamma: 3.0
+    tie_seed: 19
+    initial_k: {Youshu: 5, NetEase: 10, iFashion: 1}
+    initial_ratio: 0.2
+  search:
+    modes: [deletion, gaussian, binary]
+    datasets: [Youshu, NetEase, iFashion]
+    seeds: [0]
+    paired_seeds: [0, 1, 2]
+    fixed_k:
+      Youshu: [1, 3, 5, 10]
+      NetEase: [3, 5, 10, 20]
+      iFashion: [1, 2, 3]
+    ratios: [0.1, 0.2, 0.3, 0.5]
+    gammas: [1.5, 2.0, 3.0, 5.0]

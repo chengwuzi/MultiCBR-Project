@@ -5,6 +5,7 @@ import os
 import yaml
 import json
 import argparse
+from itertools import islice
 from tqdm import tqdm
 from itertools import product
 from datetime import datetime
@@ -16,22 +17,38 @@ from models.MultiCBR import MultiCBR
 
 
 def get_cmd():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        add_help=False, epilog="Use -m DiffWBR --help or --protocol validation --help for validation-run options."
+    )
     # experimental settings
-    parser.add_argument("-g", "--gpu", default="0", type=str, help="which gpu to use")
+    parser.add_argument("-g", "--gpu", type=str, help="visible GPU IDs (legacy default: 0)")
     parser.add_argument("-d", "--dataset", default="NetEase", type=str, help="which dataset to use, options: NetEase, iFashion")
-    parser.add_argument("-m", "--model", default="MultiCBR", type=str, help="which model to use, options: MultiCBR")
+    parser.add_argument("-m", "--model", default="MultiCBR", choices=("MultiCBR", "DiffWBR"))
     parser.add_argument("-i", "--info", default="", type=str, help="any auxilary info that will be appended to the log file name")
-    args = parser.parse_args()
-
-    return args
+    parser.add_argument("--protocol", choices=("legacy", "validation"), help="DiffWBR defaults to validation")
+    preliminary, _ = parser.parse_known_args()
+    if preliminary.model == "DiffWBR" or preliminary.protocol == "validation":
+        from diffwbr.experiment import add_recommendation_args
+        add_recommendation_args(parser)
+    else:
+        parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("-h", "--help", action="help", help="show this help message and exit")
+    return parser.parse_args()
 
 
 def main():
-    conf = yaml.safe_load(open("./config.yaml"))
-    print("load config file done!")
+    args = get_cmd()
+    if args.protocol == "validation" or args.model == "DiffWBR":
+        if args.protocol == "legacy":
+            raise ValueError("The legacy protocol is the original MultiCBR entry point")
+        from diffwbr.experiment import run_from_args
+        run_from_args(args, fit, test)
+        return
 
-    paras = get_cmd().__dict__
+    with open(args.config, encoding="utf-8") as stream:
+        conf = yaml.safe_load(stream)
+    print("load config file done!")
+    paras = vars(args)
     dataset_name = paras["dataset"]
 
     assert paras["model"] in ["MultiCBR"], "Pls select models from: MultiCBR"
@@ -44,7 +61,7 @@ def main():
     conf["model"] = paras["model"]
     dataset = Datasets(conf)
 
-    conf["gpu"] = paras["gpu"]
+    conf["gpu"] = paras["gpu"] if paras["gpu"] is not None else "0"
     conf["info"] = paras["info"]
 
     conf["num_users"] = dataset.num_users
@@ -105,55 +122,68 @@ def main():
         checkpoint_model_path = checkpoint_model_path + "/" + setting
         checkpoint_conf_path = checkpoint_conf_path + "/" + setting
 
-        run = SummaryWriter(run_path)
-
-        # model
-        if conf['model'] == 'MultiCBR':
-            model = MultiCBR(conf, dataset.graphs).to(device)
-        else:
-            raise ValueError("Unimplemented model %s" % (conf["model"]))
-
+        model = MultiCBR(conf, dataset.graphs).to(device)
         optimizer = optim.Adam(model.parameters(), lr=lr, weight_decay=conf["l2_reg"])
 
         batch_cnt = len(dataset.train_loader)
         test_interval_bs = int(batch_cnt * conf["test_interval"])
-        ed_interval_bs = int(batch_cnt * conf["ed_interval"])
 
         best_metrics, best_perform = init_best_metrics(conf)
         best_epoch = 0
-        for epoch in range(conf['epochs']):
-            epoch_anchor = epoch * batch_cnt
-            model.train(True)
-            pbar = tqdm(enumerate(dataset.train_loader), total=len(dataset.train_loader))
 
+        def legacy_evaluate(epoch, step):
+            nonlocal best_metrics, best_perform, best_epoch
+            if (step + 1) % test_interval_bs == 0:
+                metrics = {"val": test(model, dataset.val_loader, conf), "test": test(model, dataset.test_loader, conf)}
+                best_metrics, best_perform, best_epoch = log_metrics(
+                    conf, model, metrics, run, log_path, checkpoint_model_path, checkpoint_conf_path,
+                    epoch, step, best_metrics, best_perform, best_epoch,
+                )
+
+        with SummaryWriter(run_path) as run:
+            fit(model, dataset, conf, optimizer, run, on_batch=legacy_evaluate)
+
+
+def fit(model, dataset, conf, optimizer, run, *, start_epoch=0, on_batch=None, on_epoch=None):
+    """Common optimization loop for the legacy and validation-only protocols."""
+    loader = dataset.train_loader
+    batch_cnt = len(loader)
+    if conf.get("max_train_batches") is not None:
+        batch_cnt = min(batch_cnt, conf["max_train_batches"])
+    if batch_cnt < 1:
+        raise ValueError("No training batches. Reduce batch size or disable drop_last.")
+    ed_interval_bs = max(1, int(batch_cnt * conf["ed_interval"]))
+    device = conf["device"]
+    for epoch in range(start_epoch, conf["epochs"]):
+        if loader.generator is not None and "seed" in conf:
+            loader.generator.manual_seed(conf["seed"] + epoch)
+        with tqdm(enumerate(islice(loader, batch_cnt)), total=batch_cnt, disable=conf.get("quiet", False)) as pbar:
             for batch_i, batch in pbar:
-                model.train(True)
+                model.train()
                 optimizer.zero_grad()
-                batch = [x.to(device) for x in batch]
-                batch_anchor = epoch_anchor + batch_i
-
-                ED_drop = False
-                if conf["aug_type"] == "ED" and (batch_anchor + 1) % ed_interval_bs == 0:
-                    ED_drop = True
-                bpr_loss, c_loss = model(batch, ED_drop=ED_drop)
+                step = epoch * batch_cnt + batch_i
+                ed_drop = conf["aug_type"] == "ED" and (step + 1) % ed_interval_bs == 0
+                bpr_loss, c_loss = model([x.to(device) for x in batch], ED_drop=ed_drop)
                 loss = bpr_loss + conf["c_lambda"] * c_loss
+                if conf.get("strict_loss") and not torch.isfinite(loss):
+                    raise RuntimeError(f"Non-finite recommendation loss at epoch {epoch + 1}, step {step + 1}")
                 loss.backward()
                 optimizer.step()
-
                 loss_scalar = loss.detach()
-                bpr_loss_scalar = bpr_loss.detach()
-                c_loss_scalar = c_loss.detach()
-                run.add_scalar("loss_bpr", bpr_loss_scalar, batch_anchor)
-                run.add_scalar("loss_c", c_loss_scalar, batch_anchor)
-                run.add_scalar("loss", loss_scalar, batch_anchor)
-
-                pbar.set_description("epoch: %d, loss: %.4f, bpr_loss: %.4f, c_loss: %.4f" %(epoch, loss_scalar, bpr_loss_scalar, c_loss_scalar))
-
-                if (batch_anchor + 1) % test_interval_bs == 0:
-                    metrics = {}
-                    metrics["val"] = test(model, dataset.val_loader, conf)
-                    metrics["test"] = test(model, dataset.test_loader, conf)
-                    best_metrics, best_perform, best_epoch = log_metrics(conf, model, metrics, run, log_path, checkpoint_model_path, checkpoint_conf_path, epoch, batch_anchor, best_metrics, best_perform, best_epoch)
+                bpr_scalar = bpr_loss.detach()
+                c_scalar = c_loss.detach()
+                run.add_scalar("loss_bpr", bpr_scalar, step)
+                run.add_scalar("loss_c", c_scalar, step)
+                run.add_scalar("loss", loss_scalar, step)
+                if not conf.get("quiet", False):
+                    pbar.set_description(
+                        "epoch: %d, loss: %.4f, bpr_loss: %.4f, c_loss: %.4f"
+                        % (epoch, loss_scalar, bpr_scalar, c_scalar)
+                    )
+                if on_batch is not None:
+                    on_batch(epoch, step)
+        if on_epoch is not None:
+            on_epoch(epoch + 1, (epoch + 1) * batch_cnt)
 
 
 def init_best_metrics(conf):
@@ -228,6 +258,7 @@ def log_metrics(conf, model, metrics, run, log_path, checkpoint_model_path, chec
     return best_metrics, best_perform, best_epoch
 
 
+@torch.no_grad()
 def test(model, dataloader, conf):
     tmp_metrics = {}
     for m in ["recall", "ndcg"]:
@@ -240,13 +271,20 @@ def test(model, dataloader, conf):
     rs = model.get_multi_modal_representations(test=True)
     for users, ground_truth_u_b, train_mask_u_b in dataloader:
         pred_b = model.evaluate(rs, users.to(device))
-        pred_b -= 1e8 * train_mask_u_b.to(device)
+        if conf.get("strict_loss"):
+            if not torch.isfinite(pred_b).all():
+                raise ValueError("Ranking scores contain non-finite values")
+            pred_b.masked_fill_(train_mask_u_b.to(device).bool(), -torch.inf)
+        else:
+            pred_b -= 1e8 * train_mask_u_b.to(device)
         tmp_metrics = get_metrics(tmp_metrics, ground_truth_u_b, pred_b, conf["topk"])
 
     metrics = {}
     for m, topk_res in tmp_metrics.items():
         metrics[m] = {}
         for topk, res in topk_res.items():
+            if res[1] == 0:
+                raise ValueError("Evaluation requires at least one user with positives")
             metrics[m][topk] = res[0] / res[1]
 
     return metrics

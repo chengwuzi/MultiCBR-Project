@@ -1,0 +1,37 @@
+batch_id: diffwbr-batch01
+datasets:
+  Youshu: 100
+  NetEase: 50
+diffusion_modes: [deletion, gaussian, binary]
+scopes: [pool, pool_and_bi]
+ratios: [0.1, 0.3]
+gammas: [2, 5, 10]
+tie_seed: 19
+recommendation:
+  embedding_size: 64
+  num_layers: 2
+  batch_size_train: 2048
+  batch_size_test: 2048
+  lr: 0.001
+  l2_reg: 0.00001
+  test_interval: 5
+  neg_num: 1
+  aug_type: Noise
+  seed: 0
+diffusion:
+  steps: 20
+  hidden: 128
+  time_dim: 16
+  lr: 0.001
+  batch_size: 64
+  epochs: 30
+  seed: 11
+  gaussian_decay: 5.0
+  binary_prior: sparse
+  pos_weight: 0.0
+scoring:
+  method: grouped
+  groups: 4
+  repeats: 3
+  batch_size: 64
+  seed: 17

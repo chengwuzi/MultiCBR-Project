@@ -55,6 +55,8 @@ python train.py -m DiffWBR -d Youshu --scores $scorePath --item-ratio 0.2 --gamm
 
 ### 批量实验
 
+第一批探索性实验使用 [74 组固定矩阵的批次脚本](experiments/README.md)。下方命令用于原有通用初筛、搜索和对照流程。
+
 先查看默认矩阵和资源估算，再用 `--execute` 开始。每个数据集包含 Mean 和三种扩散方式各自的 fixed、ratio 共七个配置。默认以一个配对种子初筛。下面的 CUDA 命令应在 CUDA 环境运行，工程短跑可指定 CPU、减少 epoch，并把产物写入独立目录。估算采用给定的稠密吞吐量，推荐训练及稀疏图开销需要结合运行记录衡量。
 
 ```powershell
